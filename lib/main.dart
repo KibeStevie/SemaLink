@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sema_link/pages/screens/chats_page.dart';
 import 'package:sema_link/pages/screens/onboarding_page.dart';
 import 'package:sizer/sizer.dart';
 
@@ -15,7 +16,7 @@ class MyApp extends StatelessWidget {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'Flutter Demo',
-          home: const OnboardingPage(),
+          home: const ChatsPage(),
         );
       }
     );
