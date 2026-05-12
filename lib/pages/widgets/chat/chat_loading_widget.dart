@@ -1,5 +1,5 @@
+// lib/pages/widgets/chat/chat_loading_widget.dart
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -12,19 +12,16 @@ class ChatLoadingWidget extends StatefulWidget {
 }
 
 class _ChatLoadingWidgetState extends State<ChatLoadingWidget> {
-  Timer ? _timer;
+  Timer? _timer;
   bool stopShimmer = false;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(seconds: 5), (){
-      if (mounted) {
-        if (widget.isEmptyState) {
-          setState(() {
-            stopShimmer = true;
-          });
-        }
+    // Optional: Auto-stop shimmer after timeout (if needed)
+    _timer = Timer(const Duration(seconds: 5), () {
+      if (mounted && widget.isEmptyState) {
+        setState(() => stopShimmer = true);
       }
     });
   }
@@ -51,58 +48,64 @@ class _ChatLoadingWidgetState extends State<ChatLoadingWidget> {
       );
     }
 
+    // ✅ Use Shimmer with Column (not ListView) - parent handles scrolling
     return Shimmer.fromColors(
-        baseColor: theme.colorScheme.surfaceContainerHighest,
-        highlightColor: theme.colorScheme.surface,
-        child: ListView.builder(
-          itemCount: 10,
-            physics: const NeverScrollableScrollPhysics(),
-            itemBuilder: (context, index) => _buildShimmerChatTile(theme)
+      baseColor: theme.colorScheme.surfaceContainerHighest,
+      highlightColor: theme.colorScheme.surface,
+      child: Column(
+        children: List.generate(
+          10, // Number of skeleton items
+              (index) => _buildShimmerChatTile(theme),
         ),
+      ),
     );
   }
 
   Widget _buildShimmerChatTile(ThemeData theme) {
     return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Container(
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
+            // Avatar placeholder
             Container(
               width: 56,
               height: 56,
               decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle
+                color: Colors.white,
+                shape: BoxShape.circle,
               ),
             ),
-            const SizedBox(width: 16,),
+            const SizedBox(width: 16),
+
+            // Message preview placeholders
             Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 120,
-                      height: 16,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 120,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(4),
                     ),
-                    const SizedBox(height: 8,),
-                    Container(
-                      width: double.infinity,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    )
-                  ],
-                )
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 8,),
+
+            // Date placeholder
             Container(
               width: 40,
               height: 12,

@@ -1,8 +1,11 @@
+// lib/pages/screens/chats_page.dart
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:sema_link/core/services/dummy_data_service.dart';
 import 'package:sema_link/models/app_chat.dart';
+import 'package:sema_link/pages/screens/select_contact_page.dart';
+import 'package:sema_link/pages/screens/single_chat_page.dart';
 import 'package:sema_link/pages/widgets/chat/chat_loading_widget.dart';
-import 'package:sema_link/pages/widgets/chat/privacy_vault_tile.dart';
 
 class ChatsPage extends StatefulWidget {
   const ChatsPage({super.key});
@@ -11,292 +14,204 @@ class ChatsPage extends StatefulWidget {
   State<ChatsPage> createState() => _ChatsPageState();
 }
 
-class _ChatsPageState extends State<ChatsPage> with WidgetsBindingObserver, RouteAware {
-  final Set<String> _selectedThreadIds = {} ;
+class _ChatsPageState extends State<ChatsPage> with WidgetsBindingObserver {
+  final Set<String> _selectedThreadIds = {};
   bool get _isSelectionMode => _selectedThreadIds.isNotEmpty;
   final ScrollController _scrollController = ScrollController();
 
-  final List<AppChat> chats = [
-    AppChat(
-      threadId: "1",
-      address: "John Doe",
-      normalizedAddress: "+254712345678",
-      lastMessage: "Hey, are we meeting today?",
-      lastMessageDate: DateTime.now().subtract(const Duration(minutes: 5)),
-      unreadCount: 3,
-      recentMessages: [
-        "Hey",
-        "Are you available?",
-        "Hey, are we meeting today?"
-      ],
-    ),
+  // Load chats from dummy service
+  List<AppChat> _chats = [];
+  bool _isLoading = false;
 
-    AppChat(
-      threadId: "2",
-      address: "Mama",
-      normalizedAddress: "+254700111222",
-      lastMessage: "Usisahau kuleta mkate 🍞",
-      lastMessageDate: DateTime.now().subtract(const Duration(hours: 1)),
-      unreadCount: 1,
-      isPinned: true,
-      recentMessages: [
-        "Uko wapi?",
-        "Usisahau kuleta mkate 🍞"
-      ],
-    ),
-
-    AppChat(
-      threadId: "3",
-      address: "Work Group",
-      normalizedAddress: "work_group_001",
-      lastMessage: "Meeting moved to 2 PM.",
-      lastMessageDate: DateTime.now().subtract(const Duration(hours: 3)),
-      unreadCount: 0,
-      recentMessages: [
-        "Morning team",
-        "Meeting moved to 2 PM."
-      ],
-    ),
-
-    AppChat(
-      threadId: "4",
-      address: "Sarah",
-      normalizedAddress: "+254733445566",
-      lastMessage: "See you soon ❤️",
-      lastMessageDate: DateTime.now().subtract(const Duration(days: 1)),
-      unreadCount: 0,
-      recentMessages: [
-        "How was your day?",
-        "See you soon ❤️"
-      ],
-    ),
-
-    AppChat(
-      threadId: "5",
-      address: "Delivery Guy",
-      normalizedAddress: "+254799887766",
-      lastMessage: "Your package has arrived.",
-      lastMessageDate: DateTime.now().subtract(const Duration(minutes: 30)),
-      unreadCount: 2,
-      recentMessages: [
-        "On my way",
-        "Your package has arrived."
-      ],
-    ),
-
-    AppChat(
-      threadId: "6",
-      address: "Archived Chat",
-      normalizedAddress: "+254711223344",
-      lastMessage: "Old conversation",
-      lastMessageDate: DateTime.now().subtract(const Duration(days: 7)),
-      unreadCount: 0,
-      isArchived: true,
-      recentMessages: [
-        "Hello",
-        "Old conversation"
-      ],
-    ),
-
-    AppChat(
-      threadId: "7",
-      address: "No Messages Yet",
-      normalizedAddress: "+254755000111",
-      lastMessage: null,
-      lastMessageDate: null,
-      unreadCount: 0,
-      recentMessages: [
-        "Hello",
-      ],
-    ),
-  ];
-  
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(_onScroll);
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      print("Coming to init state");
-    }); 
+    _loadChats();
   }
 
-  void _onScroll () {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 300) {
-      print("On scroll is working");
+  Future<void> _loadChats() async {
+    setState(() => _isLoading = true);
+    // Simulate API delay
+    await Future.delayed(const Duration(milliseconds: 500));
+    _chats = DummyDataService.getChats();
+    setState(() => _isLoading = false);
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 300) {
+      print("Load more chats...");
+      // TODO: Implement pagination
     }
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   String formatChatDate(DateTime? date) {
     if (date == null) return "";
-
     final now = DateTime.now();
     final difference = now.difference(date);
-
     if (difference.inDays == 0) {
       return DateFormat('hh:mm a').format(date);
     } else if (difference.inDays < 7) {
-      return DateFormat('EEE').format(date); // Mon, Tue
+      return DateFormat('EEE').format(date);
     } else {
       return DateFormat('dd/MM/yy').format(date);
     }
   }
-  
+
+  /// Navigate to single chat with proper data
+  void _navigateToChat(AppChat chat) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SingleChatPage(
+          threadId: chat.threadId,
+          address: chat.address,
+          normalizedAddress: chat.normalizedAddress,
+          initialMessage: null,
+        ),
+      ),
+    ).then((_) {
+      // Refresh chats when returning
+      _loadChats();
+    });
+  }
+
+  /// Navigate to select contact page for new chat
+  void _startNewChat() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const SelectContactPage(
+          isForwarding: false,
+          forwardMessage: null,
+        ),
+      ),
+    ).then((_) {
+      // Refresh chats when returning from contact selection
+      _loadChats();
+    });
+  }
+
+  void _toggleChatSelection(String threadId) {
+    setState(() {
+      if (_selectedThreadIds.contains(threadId)) {
+        _selectedThreadIds.remove(threadId);
+      } else {
+        _selectedThreadIds.add(threadId);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
       body: RefreshIndicator(
-          onRefresh: () async {
-            print("Refresh indicator");
-          },
-          child: CustomScrollView(
-            controller: _scrollController,
-            slivers: [
-              SliverAppBar.medium(
-                title: Text( _isSelectionMode
-                    ? "${_selectedThreadIds.length} selected"
-                    : "Chat"
-                ),
-                leading: _isSelectionMode
-                 ? IconButton(
-                    onPressed: () {
-                      print("Leading tapped");
-                    },
-                    icon: const Icon(Icons.close),
-                ) : null,
-                actions: _isSelectionMode
-                ? [
-                  IconButton(
-                    onPressed: (){
-                      print("Action 1");
-                    },
-                    icon: Icon(Icons.push_pin),
-                  ),
-
-                  IconButton(
-                    onPressed: (){
-                      print("Action 1");
-                    },
-                    icon: Icon(Icons.archive_outlined),
-                  ),
-
-                  IconButton(
-                    onPressed: (){
-                      print("Action 1");
-                    },
-                    icon: Icon(Icons.playlist_remove_outlined),
-                  ),
-
-                  IconButton(
-                    onPressed: (){
-                      print("Action 1");
-                    },
-                    icon: Icon(Icons.delete_outline),
-                  ),
-                ]
-                : [
-                    IconButton(
-                      onPressed: (){
-                        print("Action 1");
-                      },
-                      icon: Icon(Icons.search_outlined),
-                    ),
-                    IconButton(
-                      onPressed: (){
-                        print("Action 1");
-                      },
-                      icon: Icon(Icons.settings_outlined),
-                    ),
-                  ]
+        onRefresh: _loadChats,
+        child: CustomScrollView(
+          controller: _scrollController,
+          slivers: [
+            SliverAppBar.medium(
+              title: Text(
+                  _isSelectionMode
+                      ? "${_selectedThreadIds.length} selected"
+                      : "Chats" // Changed from "Chat" to "Chats"
               ),
-              SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        return _buildChatTile(chats[index]);
-                      },
-                    childCount: chats.length,
-                  ),
-
+              leading: _isSelectionMode
+                  ? IconButton(
+                onPressed: () => setState(() => _selectedThreadIds.clear()),
+                icon: const Icon(Icons.close),
               )
-            ],
-          )
+                  : null,
+              actions: _isSelectionMode
+                  ? [
+                IconButton(
+                  onPressed: () => print('Pin selected'),
+                  icon: const Icon(Icons.push_pin),
+                  tooltip: 'Pin',
+                ),
+                IconButton(
+                  onPressed: () => print('Archive selected'),
+                  icon: const Icon(Icons.archive_outlined),
+                  tooltip: 'Archive',
+                ),
+                IconButton(
+                  onPressed: () => print('Delete selected'),
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: 'Delete',
+                  color: Colors.red,
+                ),
+              ]
+                  : [
+                IconButton(
+                  onPressed: () => print('Search'),
+                  icon: const Icon(Icons.search_outlined),
+                  tooltip: 'Search',
+                ),
+                IconButton(
+                  onPressed: () => print('Settings'),
+                  icon: const Icon(Icons.settings_outlined),
+                  tooltip: 'Settings',
+                ),
+              ],
+            ),
+
+            if (_isLoading)
+              SliverToBoxAdapter(child: ChatLoadingWidget())
+            else if (_chats.isEmpty)
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: Text('No chats yet')),
+                ),
+              )
+            else
+              SliverList(
+                delegate: SliverChildBuilderDelegate(
+                      (context, index) => _buildChatTile(_chats[index]),
+                  childCount: _chats.length,
+                ),
+              ),
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-          onPressed: (){
-            print("New Floating Action Button tapped");
-          },
-          label: const Text('New'),
+        onPressed: _startNewChat, // Updated to open SelectContactPage
+        label: const Text('New'),
         icon: const Icon(Icons.edit_outlined),
       ),
     );
   }
 
-  Widget _buildPermissionsPrompt(BuildContext context){
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(32),
-      color: Theme.of(context).scaffoldBackgroundColor,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.lock_person_outlined,
-            size: 80,
-            color: theme.colorScheme.primary,
-          ),
-          const SizedBox(height: 32,),
-          Text(
-              "Messaging & Privacy features off",
-            style: theme.textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 16,),
-          const Text(
-            "To manage your messages and enable real-time balance masking, SemaLink need to be your default messenger",
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 50,),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-                onPressed: (){
-                  print("Set as default");
-                },
-                child: const Text("Set as a Default App")
-            ),
-          ),
-          const SizedBox(height: 40,),
-          OutlinedButton(
-              onPressed: (){
-                print("object");
-              },
-              child: const Text("I only need this.")
-          )
-        ],
-      ),
-    );
-  }
-
-  Widget _buildChatTile(AppChat chat){
+  Widget _buildChatTile(AppChat chat) {
     final theme = Theme.of(context);
     final bool isSelected = _selectedThreadIds.contains(chat.threadId);
     final bool hasUnread = chat.unreadCount > 0;
 
     return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: (){
-          print("On pressed");
+        onTap: () {
+          if (_isSelectionMode) {
+            _toggleChatSelection(chat.threadId);
+          } else {
+            _navigateToChat(chat);
+          }
         },
-        onLongPress: (){
-          print("On long pressed");
+        onLongPress: () {
+          if (!_isSelectionMode) {
+            _toggleChatSelection(chat.threadId);
+          }
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
@@ -304,61 +219,86 @@ class _ChatsPageState extends State<ChatsPage> with WidgetsBindingObserver, Rout
           decoration: BoxDecoration(
             color: isSelected
                 ? theme.colorScheme.primaryContainer
-                : (hasUnread ? theme.colorScheme.primaryContainer : Colors.transparent),
+                : (hasUnread ? theme.colorScheme.surfaceContainerHighest : Colors.transparent),
             borderRadius: BorderRadius.circular(20),
             border: Border(
-              bottom: BorderSide(color: theme.colorScheme.surfaceContainer, width: 0.8)
-            )
+              bottom: BorderSide(
+                color: theme.colorScheme.surfaceContainer,
+                width: 0.8,
+              ),
+            ),
           ),
           child: Row(
             children: [
+              // Avatar with selection/check state
               Stack(
                 children: [
                   CircleAvatar(
                     radius: 28,
                     backgroundColor: isSelected
-                    ? theme.colorScheme.primary
-                        : (hasUnread ? theme.colorScheme.onPrimary : theme.colorScheme.onSurfaceVariant) ,
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.primaryContainer,
                     child: isSelected
-                      ? Icon(Icons.check, color: theme.colorScheme.onPrimary,)
-                        : chat.prefix(hasUnread ? theme.colorScheme.onPrimary : theme.colorScheme.onSurfaceVariant),
+                        ? Icon(Icons.check, color: theme.colorScheme.onPrimary)
+                        : chat.prefix(theme.colorScheme.onPrimaryContainer),
                   ),
                   if (chat.isPinned && !isSelected)
                     Positioned(
                       right: 0,
-                        bottom: 0,
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surface,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
+                      bottom: 0,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surface,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: theme.colorScheme.outlineVariant,
+                            width: 1,
                           ),
-                          child: Icon(Icons.push_pin, size: 12, color: theme.colorScheme.primary,),
-                        )
+                        ),
+                        child: Icon(
+                          Icons.push_pin,
+                          size: 12,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
                     ),
-
                 ],
               ),
-              const SizedBox(width: 16,),
+              const SizedBox(width: 16),
+
+              // Chat info
               Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 4,),
-                      Text(
-                        chat.recentMessages.last,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: isSelected
-                              ? theme.colorScheme.onPrimaryContainer
-                              : (hasUnread ? theme.colorScheme.onSurface : theme.colorScheme.outline)
-                        ),
-                      )
-                    ],
-                  )
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      chat.address,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: hasUnread
+                            ? theme.colorScheme.onSurface
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      chat.lastMessage ?? 'No messages yet',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: hasUnread
+                            ? theme.colorScheme.onSurface
+                            : theme.colorScheme.outline,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
+
+              // Date & badge
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -366,17 +306,19 @@ class _ChatsPageState extends State<ChatsPage> with WidgetsBindingObserver, Rout
                     formatChatDate(chat.lastMessageDate),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: hasUnread
-                          ? theme.colorScheme.primary : theme.colorScheme.outline,
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.outline,
                     ),
                   ),
-                  const SizedBox(height: 8,),
+                  const SizedBox(height: 8),
                   if (hasUnread)
                     Badge(
-                  label: Text(chat.unreadCount.toString()),
-                  backgroundColor: theme.colorScheme.primary,
-                  ),
+                      label: Text(chat.unreadCount.toString()),
+                      backgroundColor: theme.colorScheme.primary,
+                      textColor: theme.colorScheme.onPrimary,
+                    ),
                 ],
-              )
+              ),
             ],
           ),
         ),

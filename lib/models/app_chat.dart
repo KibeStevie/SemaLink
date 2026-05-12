@@ -25,11 +25,17 @@ class AppChat {
   });
 
 
+
+
   Widget prefix(Color color) {
     // if (AppChat) {
     //
     // }
 
+    if (address.startsWith(RegExp(r'[a-zA-Z]')) && address.isNotEmpty) {
+      return Text(address[0].toUpperCase(),
+          style: TextStyle(color: color, fontWeight: FontWeight.bold));
+    }
     return Icon(Icons.person_outline, color: color,);
   }
 }
